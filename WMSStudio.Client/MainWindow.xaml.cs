@@ -9,6 +9,7 @@ public partial class MainWindow : Window
 {
     private bool outbound, allowClose;
     private int cameraCount;
+    private bool weighingMode;
     private readonly ObservableCollection<Record> records = new();
     public MainWindow()
     {
@@ -46,15 +47,26 @@ public partial class MainWindow : Window
         var panel=new StackPanel{Margin=new Thickness(20)};
         var combo=new ComboBox{FontSize=24,ItemsSource=new[]{0,1,2,3,4},SelectedItem=cameraCount};
         panel.Children.Add(new TextBlock{Text="摄像头数量（布局占位演示）",FontSize=22});panel.Children.Add(combo);
+        var inputMode=new ComboBox{FontSize=24,ItemsSource=new[]{"手动输入模式","重量模式"},SelectedIndex=weighingMode?1:0};
+        panel.Children.Add(new TextBlock{Text="重量输入方式",FontSize=22,Margin=new Thickness(0,12,0,4)});panel.Children.Add(inputMode);
         var ok=new Button{Content="应用"};panel.Children.Add(ok);
-        var dialog=new Window{Owner=this,Title="设置",Content=panel,Width=440,Height=240,WindowStartupLocation=WindowStartupLocation.CenterOwner};
-        ok.Click+=(_,_)=>{cameraCount=(int)combo.SelectedItem;UpdateCameras();dialog.Close();};dialog.ShowDialog();
+        var dialog=new Window{Owner=this,Title="设置",Content=panel,Width=440,Height=340,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        ok.Click+=(_,_)=>{cameraCount=(int)combo.SelectedItem;SetWeighingMode(inputMode.SelectedIndex==1);UpdateCameras();dialog.Close();};dialog.ShowDialog();
+    }
+    private void SetWeighingMode(bool enabled)
+    {
+        if(weighingMode!=enabled) WeightBox.Text="0";
+        weighingMode=enabled;
+        Keypad.Visibility=enabled?Visibility.Collapsed:Visibility.Visible;
+        WeightBox.IsReadOnly=enabled;
+        WeightBox.Focusable=!enabled;
+        SubmitButton.IsEnabled=!enabled; // Until a real scale supplies valid readings.
     }
     private void UpdateCameras()
     {
         Cameras.Children.Clear();CameraRow.Height=new GridLength(cameraCount==0?0:150);
         for(int i=0;i<cameraCount;i++) Cameras.Children.Add(new Border{Background=Brushes.DarkSlateGray,Margin=new Thickness(4),Child=new TextBlock{Text=$"摄像头 {i+1} · 未接入",Foreground=Brushes.White,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center}});
-        StatusText.Text=$"演示模式 · 手动输入 · 摄像头占位 {cameraCount} 路";
+        StatusText.Text=$"演示模式 · {(weighingMode?"重量模式（未接入电子秤）":"手动输入")} · 摄像头占位 {cameraCount} 路";
     }
     private void Exit_Click(object sender,RoutedEventArgs e)=>Close();
     private void OnClosing(object? sender,CancelEventArgs e)
